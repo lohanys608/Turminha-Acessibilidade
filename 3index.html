@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Jogo de Verbos em Libras - UFRA</title>
+    <style>
+        /* ========== ESTILOS ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%); min-height: 100vh; display: flex; flex-direction: column; }
+        header { background-color: #1b5e20; color: white; padding: 15px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .logo-container { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .logo-ufra { width: 60px; height: 60px; background-color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: bold; color: #1b5e20; border: 3px solid #ffd700; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .titulo-container { text-align: center; }
+        h1 { font-size: 1.5em; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .subtitulo { font-size: 0.9em; opacity: 0.9; margin-top: 5px; }
+        .container { flex: 1; max-width: 1200px; margin: 15px auto; padding: 0 10px; width: 100%; }
+        .jogo { background: rgba(255, 255, 255, 0.95); border-radius: 30px; padding: 25px 15px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); margin-bottom: 20px; border: 3px solid #ffd700; }
+        .progresso { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f0f0f0; border-radius: 50px; }
+        .contador { font-size: 1.2em; font-weight: bold; color: #1b5e20; background: white; padding: 8px 20px; border-radius: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .barra-progresso { width: 100%; max-width: 300px; height: 15px; background: #ddd; border-radius: 10px; overflow: hidden; border: 2px solid white; }
+        .progresso-atual { height: 100%; background: linear-gradient(90deg, #ffd700, #ffb300); transition: width 0.3s ease; }
+        .frase-container { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px; margin: 15px 0; }
+        .frase { font-size: 2.5em; background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 25px; border-radius: 60px; box-shadow: 0 8px 15px rgba(0,0,0,0.2); border: 4px solid #ffd700; color: #1b5e20; font-weight: bold; flex: 2 1 400px; word-break: break-word; text-shadow: 2px 2px 0 rgba(255,255,255,0.5); min-height: 120px; }
+        .palavra-espaco { min-width: 120px; padding: 10px 20px; background: white; border: 3px dashed #1b5e20; border-radius: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2em; color: #1b5e20; transition: all 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .palavra-espaco.preenchida { border: 3px solid #4caf50; background: #e8f5e8; color: #2e7d32; }
+        .sinal-card { flex: 1 1 250px; background-color: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); border: 3px solid #ffd700; transition: transform 0.3s ease; min-width: 200px; max-width: 300px; }
+        .sinal-card:hover { transform: translateY(-5px); }
+        .sinal-imagem { height: 200px; background-size: contain; background-position: center; background-repeat: no-repeat; background-color: #f9f9f9; border-bottom: 2px solid #ffd700; }
+        .sinal-legenda { display: none; } /* OCULTA A LEGENDA DO SINAL, CONFORME SOLICITADO */
+        .opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 25px 0; }
+        .botao { font-size: 1.4em; padding: 18px 8px; border-radius: 40px; border: none; cursor: pointer; background: linear-gradient(135deg, #81c784 0%, #66bb6a 100%); color: white; font-weight: bold; transition: all 0.3s; box-shadow: 0 5px 10px rgba(0,0,0,0.2); width: 100%; min-height: 70px; word-break: break-word; border: 2px solid white; text-transform: uppercase; letter-spacing: 1px; }
+        .botao:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.3); background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%); }
+        .botao:active { transform: translateY(0); }
+        .botao.usado { opacity: 0.5; cursor: not-allowed; transform: none; pointer-events: none; background: linear-gradient(135deg, #b0bec5 0%, #90a4ae 100%); }
+        .feedback { margin: 20px 0; font-size: 2em; font-weight: bold; min-height: 80px; padding: 20px; border-radius: 50px; background: rgba(255,255,255,0.95); border: 3px solid #ffd700; }
+        .feedback.correto { color: #2e7d32; background: #e8f5e8; animation: pulse 0.5s; }
+        .feedback.incorreto { color: #c62828; background: #ffebee; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .btn-reiniciar { background: linear-gradient(135deg, #ffd700, #ffb300); color: #1b5e20; border: none; padding: 18px 30px; border-radius: 50px; font-size: 1.3em; font-weight: bold; cursor: pointer; transition: all 0.3s; margin-top: 20px; width: 100%; max-width: 350px; border: 3px solid white; text-transform: uppercase; letter-spacing: 2px; }
+        .btn-reiniciar:hover { background: linear-gradient(135deg, #ffb300, #ffa000); transform: scale(1.02); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .personagem-section { background: rgba(255, 255, 255, 0.95); border-radius: 30px; padding: 25px 15px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); margin-top: 20px; border: 3px solid #ffd700; }
+        .personagem-titulo { text-align: center; color: #1b5e20; font-size: 1.8em; margin-bottom: 20px; font-weight: bold; text-shadow: 2px 2px 0 rgba(255,215,0,0.3); }
+        .mascote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; margin-bottom: 30px; }
+        .mascote-card { background-color: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s ease; border: 2px solid #ffd700; }
+        .mascote-card:hover { transform: translateY(-10px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .mascote-img { height: 250px; background-size: cover; background-position: center; background-color: #f0f0f0; border-bottom: 3px solid #ffd700; }
+        .mascote-content { padding: 20px; text-align: center; }
+        .mascote-content h3 { margin-bottom: 10px; color: #1b5e20; font-size: 1.3em; }
+        .mascote-content p { color: #666; font-size: 0.95em; margin-bottom: 15px; }
+        .mascote-tag { display: inline-block; padding: 5px 15px; background: linear-gradient(135deg, #1b5e20, #2e7d32); color: white; border-radius: 25px; font-size: 0.9em; font-weight: bold; border: 2px solid #ffd700; }
+        .membros-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin: 25px 0 15px; }
+        .membro-tag { background: #1b5e20; color: white; padding: 10px 20px; border-radius: 40px; font-size: 1em; font-weight: bold; border: 2px solid #ffd700; box-shadow: 0 3px 5px rgba(0,0,0,0.2); transition: transform 0.2s; }
+        .membro-tag:hover { transform: scale(1.05); }
+        .membro-tag span { font-size: 1.2em; margin-right: 5px; }
+        .nome-docente { font-size: 1.5em; color: #1b5e20; text-align: center; margin: 20px 0 10px; padding: 20px; background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%); border-radius: 60px; border: 4px solid #ffd700; font-weight: bold; box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+        .abraco { text-align: center; font-size: 2.5em; margin: 15px 0; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .instrucao { color: #666; font-size: 0.9em; text-align: center; margin: 10px 0; font-style: italic; }
+        footer { text-align: center; padding: 20px 15px; background: #0a2f0a; color: white; margin-top: auto; font-size: 1.1em; border-top: 3px solid #ffd700; }
+        .footer-logo { font-size: 1.5em; vertical-align: middle; }
+        
+        /* Seção de edição dos sinais */
+        .sinais-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 30px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #ffd700;
+        }
+        .sinais-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .sinal-edit-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #1b5e20;
+        }
+        .sinal-edit-img {
+            height: 120px;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #f0f0f0;
+        }
+        .sinal-edit-label {
+            text-align: center;
+            padding: 5px;
+            font-weight: bold;
+            background: #fff9c4;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-container">
+        <div class="logo-ufra">UFRA</div>
+        <div class="titulo-container">
+            <h1>Jogo de Verbos em Libras</h1>
+            <div class="subtitulo">Aprendendo de forma divertida • 20 atividades</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="jogo">
+        <div class="progresso">
+            <span class="contador" id="contador">Atividade 1 de 20</span>
+            <div class="barra-progresso">
+                <div class="progresso-atual" id="barra-progresso" style="width: 5%"></div>
+            </div>
+        </div>
+
+        <div class="frase-container">
+            <div class="frase" id="frase"></div>
+            <!-- CARD DO SINAL (agora sem legenda visível) -->
+            <div class="sinal-card" id="sinal-card">
+                <div class="sinal-imagem" id="sinal-imagem" style="background-image: url('imagens/placeholder.png');"></div>
+                <div class="sinal-legenda" id="sinal-legenda">Sinal de IR</div> <!-- oculto pelo CSS -->
+            </div>
+        </div>
+
+        <div class="opcoes" id="opcoes"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="btn-reiniciar" onclick="reiniciarJogo()">↺ Reiniciar Jogo</button>
+    </div>
+
+    <!-- ========== SEÇÃO DA EQUIPE ========== -->
+    <div class="personagem-section">
+        <div class="personagem-titulo">🌟 Conheça Nossa Equipe UFRA 🌟</div>
+        
+        <div class="mascote-grid">
+            <!-- IMAGEM PÂMELA -->
+            <div class="mascote-card">
+                <div class="mascote-img" style="background-image: url('imagens/pamela.png');" onclick="alert('Dra. Pâmela Matos - Orientadora')"></div>
+                <div class="mascote-content">
+                    <h3>Dra. Pâmela Matos</h3>
+                    <p>Orientadora do projeto, dedicada ao ensino de Libras.</p>
+                    <span class="mascote-tag"> Orientadora</span>
+                </div>
+            </div>
+            
+            <!-- IMAGEM THAIS -->
+            <div class="mascote-card">
+                <div class="mascote-img" style="background-image: url('imagens/thais.jpg');" onclick="alert('Thais Freitas - Membro da equipe')"></div>
+                <div class="mascote-content">
+                    <h3>Thais Freitas</h3>
+                    <p>Membro dedicado ao desenvolvimento do jogo educativo.</p>
+                    <span class="mascote-tag"> Equipe</span>
+                </div>
+            </div>
+            
+            <!-- IMAGEM FELIPE -->
+            <div class="mascote-card">
+                <div class="mascote-img" style="background-image: url('imagens/felipe.jpg');" onclick="alert('Felipe Lima - Membro da equipe')"></div>
+                <div class="mascote-content">
+                    <h3>Felipe Lima</h3>
+                    <p>Colaborador no conteúdo e atividades em Libras.</p>
+                    <span class="mascote-tag"> Equipe</span>
+                </div>
+            </div>
+            
+            <!-- IMAGEM LOHANY -->
+            <div class="mascote-card">
+                <div class="mascote-img" style="background-image: url('imagens/lohany.jpg');" onclick="alert('Lohany Silva - Membro da equipe')"></div>
+                <div class="mascote-content">
+                    <h3>Lohany Silva</h3>
+                    <p>Responsável pela integração e testes do jogo.</p>
+                    <span class="mascote-tag"> Equipe</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="membros-lista">
+            <div class="membro-tag"><span></span> Dra. Pâmela Matos</div>
+            <div class="membro-tag"><span></span> Thais Freitas</div>
+            <div class="membro-tag"><span></span> Felipe Lima</div>
+            <div class="membro-tag"><span></span> Lohany Silva</div>
+        </div>
+
+        <div class="abraco">🤟 💚</div>
+        <div class="nome-docente">💚 Orientadora: Dra. Pâmela Matos 💚</div>
+        <p class="instrucao">Clique nas imagens para conhecer nossa equipe! Clique nas palavras para preencher o espaço na frase!</p>
+    </div>
+
+    <!-- ========== SEÇÃO DE EDIÇÃO DOS SINAIS ========== -->
+    <div class="sinais-section">
+        <div class="personagem-titulo" style="font-size: 1.5em;">🖼️ Edite as imagens dos sinais abaixo</div>
+        <p style="text-align: center; margin-bottom: 15px;">Altere o <code>style="background-image: url('...')"</code> de cada card para o caminho da sua imagem. As imagens devem estar na pasta <strong>imagens/</strong>.</p>
+        <div class="sinais-grid" id="sinais-editaveis">
+            <!-- Cards para cada verbo -->
+            <div class="sinal-edit-card" data-verbo="COMER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/comer.jpeg');"></div>
+                <div class="sinal-edit-label">COMER</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="ESTUDAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/estudar.jpeg');"></div>
+                <div class="sinal-edit-label">ESTUDAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="AMAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/amar.jpeg');"></div>
+                <div class="sinal-edit-label">AMAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="FALAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/falar.jpeg');"></div>
+                <div class="sinal-edit-label">FALAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="RESPEITAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/respeitar.jpeg');"></div>
+                <div class="sinal-edit-label">RESPEITAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="PARAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/parar.jpeg');"></div>
+                <div class="sinal-edit-label">PARAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="CONVERSAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/conversar.jpeg');"></div>
+                <div class="sinal-edit-label">CONVERSAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="FAZER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/fazer.jpeg');"></div>
+                <div class="sinal-edit-label">FAZER</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="ENCONTRAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/encontrar.jpeg');"></div>
+                <div class="sinal-edit-label">ENCONTRAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="GOSTAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/gostar.jpeg');"></div>
+                <div class="sinal-edit-label">GOSTAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="LER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/ler.jpeg');"></div>
+                <div class="sinal-edit-label">LER</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="TRABALHAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/trabalhar.jpeg');"></div>
+                <div class="sinal-edit-label">TRABALHAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="APRENDER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/aprender.jpeg');"></div>
+                <div class="sinal-edit-label">APRENDER</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="QUERER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/querer.jpeg');"></div>
+                <div class="sinal-edit-label">QUERER</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="PRECISAR">
+                <div class="sinal-edit-img" style="background-image: url('imagens/precisa.jpeg');"></div>
+                <div class="sinal-edit-label">PRECISAR</div>
+            </div>
+            <div class="sinal-edit-card" data-verbo="PODER">
+                <div class="sinal-edit-img" style="background-image: url('imagens/pode.jpeg');"></div>
+                <div class="sinal-edit-label">PODER</div>
+            </div>
+        </div>
+        <p style="text-align: center; margin-top: 10px;">Após editar, recarregue a página para aplicar as alterações.</p>
+    </div>
+</div>
+
+<footer>
+    <span class="footer-logo">🌳</span> UFRA • Licenciatura em Letras-Libras • 2026 <span class="footer-logo">🤟</span>
+</footer>
+
+<script>
+// ========== FUNÇÕES DO JOGO ==========
+
+// Lê as imagens dos sinais diretamente dos cards editáveis
+function carregarMapaImagensSinais() {
+    const cards = document.querySelectorAll('.sinal-edit-card');
+    const mapa = {};
+    cards.forEach(card => {
+        const verbo = card.getAttribute('data-verbo');
+        const imgDiv = card.querySelector('.sinal-edit-img');
+        if (imgDiv) {
+            const style = imgDiv.getAttribute('style');
+            const match = style && style.match(/url\(['"]?(.*?)['"]?\)/);
+            if (match && match[1]) {
+                let arquivo = match[1].replace(/^imagens\//, '');
+                mapa[verbo] = arquivo;
+            }
+        }
+    });
+    return mapa;
+}
+
+const imagensSinais = carregarMapaImagensSinais();
+
+// Atividades
+const atividades = [
+    { frase: "EU ____ MAÇÃ 🍎", correta: "COMER", opcoes: ["COMER", "BEBER", "DORMIR", "CORRER"] },
+    { frase: "EU ____ NA ESCOLA 📚", correta: "ESTUDAR", opcoes: ["ESTUDAR", "TRABALHAR", "BRINCAR", "CANTAR"] },
+    { frase: "EU ____ MEUS PAIS 💖", correta: "AMAR", opcoes: ["AMAR", "ODIAR", "RESPEITAR", "IGNORAR"] },
+    { frase: "EU ____ PORTUGUÊS 🗣️", correta: "FALAR", opcoes: ["FALAR", "GRITAR", "SUSSURRAR", "CANTAR"] },
+    { frase: "EU ____ OS MAIS VELHOS 👴", correta: "RESPEITAR", opcoes: ["RESPEITAR", "DESRESPEITAR", "IGNORAR", "BATER"] },
+    { frase: "EU ____ NO SINAL 🛑", correta: "PARAR", opcoes: ["PARAR", "ANDAR", "CORRER", "SALTAR"] },
+    { frase: "EU ____ COM AMIGOS 💬", correta: "CONVERSAR", opcoes: ["CONVERSAR", "GRITAR", "BRIGAR", "CHORAR"] },
+    { frase: "EU ____ BOLO 🎂", correta: "FAZER", opcoes: ["FAZER", "COMER", "COMPRAR", "VENDER"] },
+    { frase: "EU ____ AMIGO NA RUA 🤝", correta: "ENCONTRAR", opcoes: ["ENCONTRAR", "PERDER", "PROCURAR", "VER"] },
+    { frase: "EU ____ DE CHOCOLATE 🍫", correta: "GOSTAR", opcoes: ["GOSTAR", "AMAR", "ODIAR", "PREFERIR"] },
+    { frase: "EU ____ LIVRO 📖", correta: "LER", opcoes: ["LER", "ESCREVER", "ESTUDAR", "COMPRAR"] },
+    { frase: "EU ____ NO ESCRITÓRIO 💼", correta: "TRABALHAR", opcoes: ["TRABALHAR", "DESCANSAR", "DORMIR", "BRINCAR"] },
+    { frase: "EU ____ LIBRAS 🤟", correta: "APRENDER", opcoes: ["APRENDER", "ENSINAR", "ESQUECER", "SABER"] },
+    { frase: "EU ____ COMER 🍽️", correta: "QUERER", opcoes: ["QUERER", "PRECISAR", "PODER", "DEVER"] },
+    { frase: "EU ____ ESTUDAR 📝", correta: "PRECISAR", opcoes: ["PRECISAR", "QUERER", "PODER", "DEVER"] },
+    { frase: "EU ____ SAIR 🚪", correta: "PODER", opcoes: ["PODER", "QUERER", "PRECISAR", "DEVER"] },
+    { frase: "EU ____ A VERDADE 🗣️", correta: "FALAR", opcoes: ["FALAR", "ESCONDER", "MENTIR", "GRITAR"] },
+    { frase: "EU ____ HISTÓRIAS 📚", correta: "LER", opcoes: ["LER", "ESCREVER", "CONTAR", "OUVIR"] },
+    { frase: "EU ____ MUITO ⏰", correta: "TRABALHAR", opcoes: ["TRABALHAR", "DESCANSAR", "DORMIR", "ESTUDAR"] },
+    { frase: "EU ____ ACORDAR CEDO 🌅", correta: "PRECISAR", opcoes: ["PRECISAR", "QUERER", "PODER", "DEVER"] }
+];
+
+function embaralharArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+let indice = 0;
+let totalAtividades = atividades.length;
+let palavraSelecionada = null;
+let feedbackTimeout = null;
+
+function atualizarImagemSinal(verbo) {
+    const sinalImagemDiv = document.getElementById('sinal-imagem');
+    const sinalLegenda = document.getElementById('sinal-legenda');
+    
+    const nomeArquivo = imagensSinais[verbo];
+    if (nomeArquivo) {
+        sinalImagemDiv.style.backgroundImage = `url('imagens/${nomeArquivo}')`;
+        sinalLegenda.textContent = `Sinal de ${verbo}`; // continua sendo atualizado, mas oculto
+        // Fallback
+        const img = new Image();
+        img.src = `imagens/${nomeArquivo}`;
+        img.onerror = function() {
+            sinalImagemDiv.style.backgroundImage = "url('imagens/placeholder.png')";
+            sinalLegenda.textContent = `Imagem não encontrada (${verbo})`;
+        };
+    } else {
+        sinalImagemDiv.style.backgroundImage = "url('imagens/placeholder.png')";
+        sinalLegenda.textContent = `Sinal de ${verbo}`;
+    }
+}
+
+function carregarJogo() {
+    if (feedbackTimeout) clearTimeout(feedbackTimeout);
+
+    const fraseDiv = document.getElementById("frase");
+    const fraseOriginal = atividades[indice].frase;
+    const partes = fraseOriginal.split("____");
+    
+    fraseDiv.innerHTML = '';
+    if (partes[0]) {
+        const span1 = document.createElement('span');
+        span1.textContent = partes[0];
+        fraseDiv.appendChild(span1);
+    }
+    
+    const espacoPalavra = document.createElement('span');
+    espacoPalavra.className = 'palavra-espaco';
+    espacoPalavra.id = 'palavra-espaco';
+    espacoPalavra.textContent = '_____';
+    fraseDiv.appendChild(espacoPalavra);
+    
+    if (partes[1]) {
+        const span2 = document.createElement('span');
+        span2.textContent = partes[1];
+        fraseDiv.appendChild(span2);
+    }
+
+    document.getElementById("feedback").innerHTML = "";
+    document.getElementById("feedback").className = "feedback";
+    
+    atualizarImagemSinal(atividades[indice].correta);
+
+    const opcoesDiv = document.getElementById("opcoes");
+    opcoesDiv.innerHTML = "";
+
+    const opcoesEmbaralhadas = embaralharArray([...atividades[indice].opcoes]);
+
+    opcoesEmbaralhadas.forEach(opcao => {
+        const botao = document.createElement("button");
+        botao.className = "botao";
+        botao.innerText = opcao;
+        botao.onclick = () => selecionarPalavra(opcao, botao);
+        opcoesDiv.appendChild(botao);
+    });
+
+    document.getElementById("contador").innerText = `Atividade ${indice + 1} de ${totalAtividades}`;
+    const progresso = ((indice + 1) / totalAtividades) * 100;
+    document.getElementById("barra-progresso").style.width = `${progresso}%`;
+    
+    palavraSelecionada = null;
+}
+
+function selecionarPalavra(palavra, botao) {
+    if (palavraSelecionada) {
+        palavraSelecionada.botao.classList.remove('usado');
+    }
+    
+    botao.classList.add('usado');
+    palavraSelecionada = { palavra, botao };
+    
+    const espacoPalavra = document.getElementById('palavra-espaco');
+    espacoPalavra.textContent = palavra;
+    espacoPalavra.classList.add('preenchida');
+    
+    verificarResposta(palavra);
+}
+
+function verificarResposta(resposta) {
+    const feedback = document.getElementById("feedback");
+
+    if (resposta === atividades[indice].correta) {
+        feedback.className = "feedback correto";
+        feedback.innerHTML = "😊 MUITO BEM! ✓ ACERTOU! 🎉";
+
+        feedbackTimeout = setTimeout(() => {
+            if (indice < totalAtividades - 1) {
+                indice++;
+                carregarJogo();
+            } else {
+                feedback.className = "feedback correto";
+                feedback.innerHTML = "🎉 PARABÉNS! VOCÊ COMPLETOU TUDO! 🎉";
+                feedbackTimeout = setTimeout(() => {
+                    reiniciarJogo();
+                }, 3000);
+            }
+        }, 1500);
+    } else {
+        feedback.className = "feedback incorreto";
+        feedback.innerHTML = "😕 TENTE NOVAMENTE! NÃO É ESSE VERBO.";
+    }
+}
+
+function reiniciarJogo() {
+    indice = 0;
+    carregarJogo();
+}
+
+// Inicializa
+carregarJogo();
+</script>
+
+<!-- 
+INSTRUÇÕES:
+- A legenda do sinal foi ocultada via CSS (.sinal-legenda { display: none; }).
+- Para alterar as imagens dos sinais, edite os cards na seção "Edite as imagens dos sinais abaixo".
+- Para alterar as fotos da equipe, edite as urls nos cards da seção "Conheça Nossa Equipe".
+- Todas as imagens devem estar na pasta "imagens/".
+-->
+</body>
+</html>
